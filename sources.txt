@@ -1,0 +1,31 @@
+# SET  NAME  SHA256  ADDRESS
+# The .orig archives of Ubuntu are the releases of the upstream projects. If an address is gone, take the same version
+# from the project itself; the checksum decides.
+xfce libXres 918fb33c3897b389a1fbb51571c5c04c6b297058df286d8b48faa5af85e88bcc https://archive.ubuntu.com/ubuntu/pool/main/libx/libxres/libxres_1.2.1.orig.tar.gz
+xfce libXpresent 8ebf8567a8f6afe5a64275a2ecfd4c84e957970c27299d964350f60be9f3541d https://archive.ubuntu.com/ubuntu/pool/universe/libx/libxpresent/libxpresent_1.0.1.orig.tar.gz
+xfce xcb-util 21c6e720162858f15fe686cef833cf96a3e2a79875f84007d76f6d00417f593a https://archive.ubuntu.com/ubuntu/pool/main/x/xcb-util/xcb-util_0.4.1.orig.tar.gz
+xfce startup-notification 3c391f7e930c583095045cd2d10eb73a64f085c7fde9d260f2652c7cb3cfbe4a https://archive.ubuntu.com/ubuntu/pool/main/s/startup-notification/startup-notification_0.12.orig.tar.gz
+xfce libxfce4util 84bfc4daab9e466193540c3665eee42b2cf4d24e3f38fc3e8d1e0a2bebe3b8f1 https://archive.ubuntu.com/ubuntu/pool/universe/libx/libxfce4util/libxfce4util_4.20.1.orig.tar.bz2
+xfce xfconf 8bc43c60f1716b13cf35fc899e2a36ea9c6cdc3478a8f051220eef0f53567efd https://archive.ubuntu.com/ubuntu/pool/universe/x/xfconf/xfconf_4.20.0.orig.tar.bz2
+xfce libxfce4ui 86cd6de5d2096887115dbe1e3fb1f678566f577f3393e6788f17e90eef91b620 https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.3.tar.bz2
+xfce libwnck 6af8ac41a8f067ade1d3caaed254a83423b5f61ad3f7a460fcacbac2e192bdf7 https://archive.ubuntu.com/ubuntu/pool/main/libw/libwnck3/libwnck3_43.3.orig.tar.xz
+xfce libdisplay-info 915cc6713b7b2e173a90f9db248fb8994f9668171fecc1e9fded5e36bb34d890 https://archive.ubuntu.com/ubuntu/pool/main/libd/libdisplay-info/libdisplay-info_0.3.0.orig.tar.bz2
+xfce libxfce4windowing 01320b279648ab5b13263f8d260bc5958be599e1eaac77c4503598dfcf96c8bb https://archive.ubuntu.com/ubuntu/pool/universe/libx/libxfce4windowing/libxfce4windowing_4.20.7.orig.tar.bz2
+xfce garcon 7fb8517c12309ca4ddf8b42c34bc0c315e38ea077b5442bfcc4509415feada8f https://archive.ubuntu.com/ubuntu/pool/universe/g/garcon/garcon_4.20.0.orig.tar.bz2
+xfce exo 4277f799245f1efde01cd917fd538ba6b12cf91c9f8a73fe2035fd5456ec078d https://archive.ubuntu.com/ubuntu/pool/universe/e/exo/exo_4.20.0.orig.tar.bz2
+xfce xfwm4 a58b63e49397aa0d8d1dcf0636be93c8bb5926779aef5165e0852890190dcf06 https://archive.ubuntu.com/ubuntu/pool/universe/x/xfwm4/xfwm4_4.20.0.orig.tar.bz2
+xfce xfce4-panel eb73df143602e8694c40b75bf7161427803d417b15e7503d894b6370c71b0421 https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.9.tar.bz2
+xfce xfce4-settings fd0d602853ea75d94024e5baae2d2bf5ca8f8aa4dad7bfd5d08f9ff8afee77b2 https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-settings/xfce4-settings_4.20.1.orig.tar.bz2
+xfce xfce4-session 822164c8619f9fcf23e07f6a0141da5b34b93238cf176bd4c4e35b1eb1ecb119 https://archive.xfce.org/src/xfce/xfce4-session/4.20/xfce4-session-4.20.5.tar.bz2
+xfce libyaml 7f76964485c67dc4e1537fdfd4ad5c8772bcef501c5451b617e43f831034994e https://archive.ubuntu.com/ubuntu/pool/main/liby/libyaml/libyaml_0.2.7.orig.tar.gz
+xfce xfdesktop acccde849265bbf4093925ba847977b7abf70bb2977e4f78216570e887c157b8 https://archive.ubuntu.com/ubuntu/pool/universe/x/xfdesktop4/xfdesktop4_4.20.1.orig.tar.bz2
+xfce xfce4-appfinder 82ca82f77dc83e285db45438c2fe31df445148aa986ffebf2faabee4af9e7304 https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-appfinder/xfce4-appfinder_4.20.0.orig.tar.bz2
+mousepad gtksourceview 7ec9d18fb283d1f84a3a3eff3b7a72b09a10c9c006597b3fbabbb5958420a87d https://archive.ubuntu.com/ubuntu/pool/universe/g/gtksourceview4/gtksourceview4_4.8.4.orig.tar.xz
+mousepad mousepad c91ead8fda175c2b52e35fb81cf33bae8866cc19372d87913e2798cd86aa4a6e https://archive.ubuntu.com/ubuntu/pool/universe/m/mousepad/mousepad_0.7.1.orig.tar.xz
+terminal vte bbce30b8f504370b12d6439c07a82993e97d7e9afe2dd367817cd58ff029ffda https://archive.ubuntu.com/ubuntu/pool/main/v/vte2.91/vte2.91_0.76.0.orig.tar.xz
+terminal xfce4-terminal 3c5b1d3a01a9a113852ac0f77d1c85bf3a356b43de33ec805b21ceca7d6f0a63 https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-terminal/xfce4-terminal_1.1.5.orig.tar.xz
+terminal libxfce4util 84bfc4daab9e466193540c3665eee42b2cf4d24e3f38fc3e8d1e0a2bebe3b8f1 https://archive.ubuntu.com/ubuntu/pool/universe/libx/libxfce4util/libxfce4util_4.20.1.orig.tar.bz2
+terminal xfconf 8bc43c60f1716b13cf35fc899e2a36ea9c6cdc3478a8f051220eef0f53567efd https://archive.ubuntu.com/ubuntu/pool/universe/x/xfconf/xfconf_4.20.0.orig.tar.bz2
+terminal libxfce4ui 86cd6de5d2096887115dbe1e3fb1f678566f577f3393e6788f17e90eef91b620 https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.3.tar.bz2
+terminal lz4 537512904744b35e232912055ccf8ec66d768639ff3abe5788d90d792ec5f48b https://github.com/lz4/lz4/releases/download/v1.10.0/lz4-1.10.0.tar.gz
+terminal nettle fe9ff51cb1f2abb5e65a6b8c10a92da0ab5ab6eaf26e7fc2b675c45f1fb519b5 https://archive.ubuntu.com/ubuntu/pool/main/n/nettle/nettle_3.10.2.orig.tar.gz

@@ -1,0 +1,18 @@
+Mousepad 0.7.1 for AIX - unofficial port
+
+This package is not made, endorsed or supported by the Xfce authors.
+
+Upstream:  https://docs.xfce.org/apps/mousepad/start (0.7.1), GtkSourceView 4.8.4
+Changes:   written by Claude Code (AI): xfce-aix.patch in this directory. The complete modified source and the
+           build recipe are in the matching source package (.src.rpm).
+Added:     malloc0.c (makes malloc(0) return a pointer; MIT), daemon() from BSD, see COPYING.daemon
+Licenses:  /opt/mousepad/share/licenses
+
+Needs:     gtk3-common-unofficial (GTK 3, cairo, pango, X11, icons), and glib2,
+           gdk-pixbuf and libxml2 from the AIX Toolbox
+           For Japanese text: noto-sans-cjk-jp-fonts-unofficial
+           Built on AIX 7.3 TL4 for POWER9 and later. Earlier AIX levels are not
+           tested. Does not run on POWER8.
+
+Start:     /opt/mousepad/bin/mousepad [file]
+Settings:  ~/.config/Mousepad (not removed with the package)

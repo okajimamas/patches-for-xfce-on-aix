@@ -1,0 +1,83 @@
+Changes for AIX. Written by Claude Code (AI), directed by okajimamas, December 2026.
+License: GPL-2.0-or-later, as xfce4-terminal.
+
+--- a/xfce4-terminal/meson.build	2026-12-26 15:41:56.930116573 +0000
++++ b/xfce4-terminal/meson.build	2026-12-26 15:41:56.934786053 +0000
+@@ -41,7 +41,7 @@
+ libxfce4util = dependency('libxfce4util-1.0', version: dependency_versions['libxfce4util'])
+ xfconf = dependency('libxfconf-0', version: dependency_versions['xfconf'])
+ 
+-xsltproc = find_program('xsltproc', required: true)
++xsltproc = find_program('xsltproc', required: get_option('man'))
+ 
+ # Feature: 'x11'
+ x11_deps = []
+@@ -219,7 +219,10 @@
+ endforeach
+ 
+ subdir('colorschemes')
+-subdir('doc')
++# the manual page needs the DocBook stylesheets from the network
++if get_option('man')
++  subdir('doc')
++endif
+ subdir('icons')
+ subdir('po')
+ subdir('terminal')
+--- a/xfce4-terminal/meson_options.txt	2026-12-26 15:41:56.930133841 +0000
++++ b/xfce4-terminal/meson_options.txt	2026-12-26 15:41:56.934836096 +0000
+@@ -25,3 +25,10 @@
+   value: 'auto',
+   description: 'Support for utmp/wtmp files',
+ )
++
++option(
++  'man',
++  type: 'boolean',
++  value: true,
++  description: 'Build the manual page (needs the DocBook stylesheets)',
++)
+--- a/xfce4-terminal/terminal/terminal-preferences.c	2026-12-26 15:41:56.932208038 +0000
++++ b/xfce4-terminal/terminal/terminal-preferences.c	2026-12-26 15:41:56.936989595 +0000
+@@ -1201,7 +1201,11 @@
+     g_param_spec_boolean ("shortcuts-no-menukey",
+                           NULL,
+                           "ShortcutsNoMenukey",
++#ifdef _AIX /* F10 leaves smitty */
++                          TRUE,
++#else
+                           FALSE,
++#endif
+                           G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
+ 
+   /**
+--- a/xfce4-terminal/terminal/terminal-screen.c	2026-12-26 15:41:56.932264108 +0000
++++ b/xfce4-terminal/terminal/terminal-screen.c	2026-12-26 15:41:56.937070921 +0000
+@@ -979,6 +979,15 @@
+           || strcmp (*p, "TERM") == 0)
+         continue;
+ 
++#ifdef _AIX
++      /* set by the start script for our own libraries only, they would
++       * break the system commands started from the shell */
++      if (strcmp (*p, "LIBPATH") == 0
++          || strcmp (*p, "LDR_PRELOAD") == 0
++          || strcmp (*p, "LDR_PRELOAD64") == 0)
++        continue;
++#endif
++
+ #if !VTE_CHECK_VERSION(0, 51, 90)
+       /* copy working directory to $PWD, to preserve symlinks
+        * see https://bugzilla.gnome.org/show_bug.cgi?id=758452 */
+@@ -2173,6 +2182,11 @@
+           spawn_flags |= G_SPAWN_FILE_AND_ARGV_ZERO;
+         }
+ 
++#ifdef _AIX
++      /* env is complete; else VTE adds what was left out of it again */
++      spawn_flags |= VTE_SPAWN_NO_PARENT_ENVV;
++#endif
++
+       vte_terminal_spawn_async (VTE_TERMINAL (screen->terminal),
+                                 pty_flags,
+                                 screen->working_directory, argv2, env,

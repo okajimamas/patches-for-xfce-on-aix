@@ -1,0 +1,12 @@
+#!/bin/sh
+# Copyright 2026 okajimamas. SPDX-License-Identifier: GPL-2.0-or-later
+# Web browser of the desktop: $XFCE_BROWSER, or the first package with a .unofficial-rpm mark that opens web addresses
+# according to its share/applications/mimeinfo.cache.
+unset LDR_PRELOAD64 CHARSET
+[ -n "$XFCE_BROWSER" ] && exec $XFCE_BROWSER "$@"
+for m in /opt/*/share/applications/.unofficial-rpm; do
+  m=${m%/*}/mimeinfo.cache; [ -f "$m" ] || continue
+  f=$(sed -n 's,^x-scheme-handler/https=\([^;]*\).*,\1,p' "$m" | head -1)
+  [ -n "$f" ] && [ -f "${m%/*}/$f" ] && exec gio launch "${m%/*}/$f" "$@"
+done
+exec /opt/xfce/bin/desktop-message "No web browser is installed. Install one, or set XFCE_BROWSER to its program."

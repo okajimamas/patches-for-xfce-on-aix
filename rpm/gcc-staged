@@ -1,0 +1,29 @@
+#!/bin/sh
+# Copyright 2026 okajimamas. SPDX-License-Identifier: GPL-2.0-or-later
+# gcc for a package build. Settings come from build-staged.sh:
+#   APPLIB   final library folder of the package (/opt/<name>/lib)
+#   STAGELIB where that folder is while building
+#   GTKLIB   final library folder of the shared GTK package
+#   GTKDEV   where that folder is while building (an unpacked copy, not installed)
+#   MALLOC0  object files that are added to every link: malloc(0) returns a pointer, daemon() exists
+#   MALLOC0CXX the same for C++: only the malloc(0) object
+#   MAPS     -ffile-prefix-map options, so that no path of the build machine stays in the files
+link=1
+for a in "$@"; do case $a in -c|-E|-S|-M|-MM|-V|-v|--version|-dump*|-print*|-Wl,--version) link=0 ;; esac; done
+[ $# -eq 0 ] && link=0
+if [ "$(uname)" != AIX ]; then
+  [ -z "$STAGED_CXX" ] && c=gcc || c=g++
+  [ $link = 1 ] && exec $c $MAPS -L$STAGELIB "$@" -Wl,-rpath,$APPLIB
+  exec $c $MAPS "$@"
+fi
+CC=/opt/freeware/bin/gcc; STATIC=-static-libgcc
+# C++ code throws exceptions through libstdc++: both must use the same, shared libgcc. It gets malloc0 only.
+[ -z "$STAGED_CXX" ] || { CC=/opt/freeware/bin/g++; STATIC=; MALLOC0=$MALLOC0CXX; }
+# Without this the linker keeps the name of a temporary file of the build in shared libraries.
+TMPDIR=.; export TMPDIR
+[ $link = 1 ] || exec $CC -maix64 -mcpu=power9 $MAPS "$@"
+# The shared GTK libraries come first: some makefiles put -L/opt/freeware/lib64 (old cairo) before LDFLAGS.
+# In -blibpath, /opt/freeware/lib comes before lib64, as glib does: with two copies of libintl, the menus stay in English.
+# -bnoipath: do not record the folder in which a library was found. The last -blibpath wins.
+exec $CC -maix64 -mcpu=power9 $STATIC $MAPS -L$STAGELIB -L$GTKDEV "$@" $MALLOC0 -Wl,-bbigtoc -Wl,-bnoipath \
+  -Wl,-blibpath:$APPLIB:$GTKLIB:/opt/freeware/lib/pthread/ppc64:/opt/freeware/lib:/opt/freeware/lib64:/usr/lib:/lib

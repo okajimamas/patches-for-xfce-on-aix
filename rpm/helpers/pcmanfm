@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copyright 2026 okajimamas. SPDX-License-Identifier: GPL-2.0-or-later
+# File manager of the desktop.
+[ -x /opt/pcmanfm/bin/pcmanfm ] && exec /opt/pcmanfm/bin/pcmanfm "$@"
+exec /opt/xfce/bin/desktop-message "Install the package pcmanfm-unofficial to open folders."

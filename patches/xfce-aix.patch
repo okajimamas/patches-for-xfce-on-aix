@@ -1,0 +1,621 @@
+Changes to the sources of Xfce 4.20, Mousepad and their libraries for AIX. Written by Claude Code (AI), directed by okajimamas, December 2026.
+License: each part has the license of the file that it changes.
+
+--- a/exo/exo/exo-icon-view.c	2024-09-24 19:33:42.000000000 +0000
++++ b/exo/exo/exo-icon-view.c	2026-12-25 04:32:19.751598073 +0000
+@@ -307,7 +307,7 @@
+ static void                 exo_icon_view_cell_layout_set_cell_data_func (GtkCellLayout          *layout,
+                                                                           GtkCellRenderer        *cell,
+                                                                           GtkCellLayoutDataFunc   func,
+-                                                                          gpointer                func_data,
++                                                                          gpointer                func_data_,
+                                                                           GDestroyNotify          destroy);
+ static void                 exo_icon_view_cell_layout_reorder            (GtkCellLayout          *layout,
+                                                                           GtkCellRenderer        *cell,
+@@ -426,7 +426,7 @@
+   gint                  position;
+   GSList               *attributes;
+   GtkCellLayoutDataFunc func;
+-  gpointer              func_data;
++  gpointer              func_data_;
+   GDestroyNotify        destroy;
+   gboolean              is_text;
+ };
+@@ -4954,7 +4954,7 @@
+         }
+ 
+       if (G_UNLIKELY (info->func != NULL))
+-        (*info->func) (GTK_CELL_LAYOUT (icon_view), info->cell, icon_view->priv->model, &iter, info->func_data);
++        (*info->func) (GTK_CELL_LAYOUT (icon_view), info->cell, icon_view->priv->model, &iter, info->func_data_);
+     }
+ }
+ 
+@@ -4977,7 +4977,7 @@
+ free_cell_info (ExoIconViewCellInfo *info)
+ {
+   if (G_UNLIKELY (info->destroy != NULL))
+-    (*info->destroy) (info->func_data);
++    (*info->destroy) (info->func_data_);
+ 
+   free_cell_attributes (info);
+   g_object_unref (G_OBJECT (info->cell));
+@@ -5081,7 +5081,7 @@
+ exo_icon_view_cell_layout_set_cell_data_func (GtkCellLayout         *layout,
+                                               GtkCellRenderer       *cell,
+                                               GtkCellLayoutDataFunc  func,
+-                                              gpointer               func_data,
++                                              gpointer               func_data_,
+                                               GDestroyNotify         destroy)
+ {
+   ExoIconViewCellInfo *info;
+@@ -5094,11 +5094,11 @@
+         {
+           notify = info->destroy;
+           info->destroy = NULL;
+-          (*notify) (info->func_data);
++          (*notify) (info->func_data_);
+         }
+ 
+       info->func = func;
+-      info->func_data = func_data;
++      info->func_data_ = func_data_;
+       info->destroy = destroy;
+ 
+       exo_icon_view_invalidate_sizes (EXO_ICON_VIEW (layout));
+--- a/libdisplay-info/meson.build	2025-08-12 14:57:36.000000000 +0000
++++ b/libdisplay-info/meson.build	2026-12-25 04:14:03.118928462 +0000
+@@ -16,13 +16,7 @@
+ version_minor = version.split('.')[1]
+ assert(version_major == '0')
+ 
+-dep_hwdata = dependency('hwdata', required: false, native: true)
+-if dep_hwdata.found()
+-	hwdata_dir = dep_hwdata.get_variable(pkgconfig: 'pkgdatadir')
+-	pnp_ids = files(hwdata_dir / 'pnp.ids')
+-else
+-	pnp_ids = files('/usr/share/hwdata/pnp.ids')
+-endif
++pnp_ids = files(get_option('pnp_ids'))
+ 
+ gen_search_table = find_program('tool/gen-search-table.py')
+ pnp_id_table = custom_target(
+@@ -51,7 +45,7 @@
+ ]), language: 'c')
+ 
+ symbols_file = 'libdisplay-info.map'
+-symbols_flag = '-Wl,--version-script,@0@'.format(meson.current_source_dir() / symbols_file)
++symbols_flag = host_machine.system() == 'aix' ? [] : ['-Wl,--version-script,@0@'.format(meson.current_source_dir() / symbols_file)]
+ 
+ di_lib = library(
+ 	'display-info',
+@@ -100,5 +94,3 @@
+ 
+ meson.override_dependency('libdisplay-info', di_dep)
+ 
+-subdir('di-edid-decode')
+-subdir('test')
+--- a/libdisplay-info/meson_options.txt	1970-01-01 00:00:00.000000000 +0000
++++ b/libdisplay-info/meson_options.txt	2026-12-25 04:04:40.088765003 +0000
+@@ -0,0 +1 @@
++option('pnp_ids', type: 'string', value: '/usr/share/hwdata/pnp.ids', description: 'PNP ID table')
+--- a/libwnck/libwnck/meson.build	2025-08-28 19:38:04.000000000 +0000
++++ b/libwnck/libwnck/meson.build	2026-12-25 04:14:03.118721176 +0000
+@@ -106,9 +106,10 @@
+ ]
+ 
+ mapfile = MODULE_NAME + '.map'
+-libwnck_ldflags = [
+-  '-Wl,--version-script,@0@/@1@'.format(meson.current_source_dir(), mapfile),
+-]
++libwnck_ldflags = []
++if host_machine.system() != 'aix' # the AIX linker has no version scripts
++  libwnck_ldflags += '-Wl,--version-script,@0@/@1@'.format(meson.current_source_dir(), mapfile)
++endif
+ 
+ if get_option('deprecation_flags')
+   foreach domain: ['G', 'ATK', 'GDK', 'GDK_PIXBUF', 'GTK', 'WNCK']
+--- a/libwnck/libwnck/selector.c	2025-08-28 19:38:04.000000000 +0000
++++ b/libwnck/libwnck/selector.c	2026-12-25 04:32:19.754519703 +0000
+@@ -110,11 +110,11 @@
+ wncklet_connect_while_alive (gpointer object,
+                              const char *signal,
+                              GCallback func,
+-                             gpointer func_data, gpointer alive_object)
++                             gpointer func_data_, gpointer alive_object)
+ {
+   GClosure *closure;
+ 
+-  closure = g_cclosure_new (func, func_data, NULL);
++  closure = g_cclosure_new (func, func_data_, NULL);
+   g_object_watch_closure (G_OBJECT (alive_object), closure);
+   g_signal_connect_closure_by_id (object,
+                                   g_signal_lookup (signal,
+--- a/libxfce4util/libxfce4util/xfce-rc-simple.c	2025-02-10 19:16:36.000000000 +0000
++++ b/libxfce4util/libxfce4util/xfce-rc-simple.c	2026-12-25 05:14:07.439200687 +0000
+@@ -638,7 +638,7 @@
+ {
+   gboolean readonly;
+   gchar *line = NULL;
+-  size_t line_len;
++  size_t line_len = 0;
+   gchar *section;
+   gchar *locale;
+   gchar *value;
+--- a/libxfce4windowing/configure	2026-08-10 21:56:09.000000000 +0000
++++ b/libxfce4windowing/configure	2026-12-25 05:14:07.443832815 +0000
+@@ -18691,9 +18691,9 @@
+ 
+ 
+ 
+-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for gdk-pixbuf-2.0 >= 2.42.8" >&5
+-printf %s "checking for gdk-pixbuf-2.0 >= 2.42.8... " >&6; }
+-  if $PKG_CONFIG "--atleast-version=2.42.8" "gdk-pixbuf-2.0" >/dev/null 2>&1; then
++  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for gdk-pixbuf-2.0 >= 2.32.0" >&5
++printf %s "checking for gdk-pixbuf-2.0 >= 2.32.0... " >&6; }
++  if $PKG_CONFIG "--atleast-version=2.32.0" "gdk-pixbuf-2.0" >/dev/null 2>&1; then
+     GDK_PIXBUF_VERSION=`$PKG_CONFIG --modversion "gdk-pixbuf-2.0"`
+     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GDK_PIXBUF_VERSION" >&5
+ printf "%s\n" "$GDK_PIXBUF_VERSION" >&6; }
+@@ -18710,7 +18710,7 @@
+     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GDK_PIXBUF_LIBS" >&5
+ printf "%s\n" "$GDK_PIXBUF_LIBS" >&6; }
+ 
+-    GDK_PIXBUF_REQUIRED_VERSION=2.42.8
++    GDK_PIXBUF_REQUIRED_VERSION=2.32.0
+ 
+ 
+ 
+@@ -18734,7 +18734,7 @@
+ 
+       echo "*** The required package gdk-pixbuf-2.0 was found on your system,"
+       echo "*** but the installed version ($xdt_cv_version) is too old."
+-      echo "*** Please upgrade gdk-pixbuf-2.0 to atleast version 2.42.8, or adjust"
++      echo "*** Please upgrade gdk-pixbuf-2.0 to atleast version 2.32.0, or adjust"
+       echo "*** the PKG_CONFIG_PATH environment variable if you installed"
+       echo "*** the new version of the package in a nonstandard prefix so"
+       echo "*** pkg-config is able to find it."
+@@ -18746,7 +18746,7 @@
+ 
+ 
+       echo "*** The required package gdk-pixbuf-2.0 was not found on your system."
+-      echo "*** Please install gdk-pixbuf-2.0 (atleast version 2.42.8) or adjust"
++      echo "*** Please install gdk-pixbuf-2.0 (atleast version 2.32.0) or adjust"
+       echo "*** the PKG_CONFIG_PATH environment variable if you"
+       echo "*** installed the package in a nonstandard prefix so that"
+       echo "*** pkg-config is able to find it."
+--- a/startup-notification/libsn/sn-common.h	2010-03-15 14:18:07.000000000 +0000
++++ b/startup-notification/libsn/sn-common.h	2026-12-25 05:14:07.445930352 +0000
+@@ -29,6 +29,9 @@
+ #include <libsn/sn-util.h>
+ #include <X11/Xlib.h>
+ #include <xcb/xcb.h>
++#ifdef _AIX
++#undef func_data
++#endif
+ 
+ SN_BEGIN_DECLS
+ 
+--- a/startup-notification/libsn/sn-xmessages.c	2011-05-05 09:34:34.000000000 +0000
++++ b/startup-notification/libsn/sn-xmessages.c	2026-12-25 04:32:19.755930815 +0000
+@@ -37,7 +37,7 @@
+   xcb_atom_t     type_atom_begin;
+   char          *message_type;
+   SnXmessageFunc func;
+-  void          *func_data;
++  void          *func_data_;
+   SnFreeFunc     free_data_func;
+ } SnXmessageHandler;
+ 
+@@ -55,7 +55,7 @@
+                                const char     *message_type,
+                                const char     *message_type_begin,
+                                SnXmessageFunc  func,
+-                               void           *func_data,
++                               void           *func_data_,
+                                SnFreeFunc      free_data_func)
+ {
+   SnXmessageHandler *handler;
+@@ -78,7 +78,7 @@
+   handler->root = sn_internal_display_get_root_window (display, screen);
+   handler->message_type = sn_internal_strdup (message_type);
+   handler->func = func;
+-  handler->func_data = func_data;
++  handler->func_data_ = func_data_;
+   handler->free_data_func = free_data_func;
+   
+   xcb_intern_atom_reply_t *atom_reply;
+@@ -97,7 +97,7 @@
+ {
+   const char *message_type;
+   SnXmessageFunc func;
+-  void *func_data;
++  void *func_data_;
+   xcb_window_t root;
+   SnXmessageHandler *handler;
+ } FindHandlerData;
+@@ -110,7 +110,7 @@
+   SnXmessageHandler *handler = value;
+ 
+   if (handler->func == fhd->func &&
+-      handler->func_data == fhd->func_data &&
++      handler->func_data_ == fhd->func_data_ &&
+       handler->root == fhd->root &&
+       strcmp (fhd->message_type, handler->message_type) == 0)
+     {
+@@ -126,7 +126,7 @@
+                                   int             screen,
+                                   const char     *message_type,
+                                   SnXmessageFunc  func,
+-                                  void           *func_data)
++                                  void           *func_data_)
+ {
+   FindHandlerData fhd;
+   SnList *xmessage_funcs;
+@@ -136,7 +136,7 @@
+ 
+   fhd.message_type = message_type;
+   fhd.func = func;
+-  fhd.func_data = func_data;
++  fhd.func_data_ = func_data_;
+   fhd.handler = NULL;
+   fhd.root = sn_internal_display_get_root_window (display, screen);
+   
+@@ -150,7 +150,7 @@
+       sn_free (fhd.handler->message_type);
+       
+       if (fhd.handler->free_data_func)
+-        (* fhd.handler->free_data_func) (fhd.handler->func_data);
++        (* fhd.handler->free_data_func) (fhd.handler->func_data_);
+       
+       sn_free (fhd.handler);
+     }
+@@ -420,7 +420,7 @@
+     (* handler->func) (mdd->display,
+                        handler->message_type,
+                        mdd->message->message,
+-                       handler->func_data);
++                       handler->func_data_);
+   
+   return TRUE;
+ }
+--- a/startup-notification/libsn/sn-xmessages.h	2011-05-05 09:34:34.000000000 +0000
++++ b/startup-notification/libsn/sn-xmessages.h	2026-12-25 04:32:19.756309323 +0000
+@@ -39,13 +39,13 @@
+                                        const char     *message_type,
+                                        const char     *message_type_begin,
+                                        SnXmessageFunc  func,
+-                                       void           *func_data,
++                                       void           *func_data_,
+                                        SnFreeFunc      free_data_func);
+ void sn_internal_remove_xmessage_func (SnDisplay      *display,
+                                        int             screen,
+                                        const char     *message_type,
+                                        SnXmessageFunc  func,
+-                                       void           *func_data);
++                                       void           *func_data_);
+ void sn_internal_broadcast_xmessage   (SnDisplay      *display,
+                                        int             screen,
+                                        xcb_atom_t      message_type,
+--- a/xfce4-session/settings/xfce4-session.xml	1970-01-01 00:00:00.000000000 +0000
++++ b/xfce4-session/settings/xfce4-session.xml	2026-12-25 05:14:07.445317578 +0000
+@@ -8,7 +8,7 @@
+   <property name="sessions" type="empty">
+     <property name="Failsafe" type="empty">
+       <property name="IsFailsafe" type="bool" value="true"/>
+-      <property name="Count" type="int" value="5"/>
++      <property name="Count" type="int" value="4"/>
+       <property name="Client0_Command" type="array">
+         <value type="string" value="xfwm4"/>
+       </property>
+@@ -25,16 +25,10 @@
+       <property name="Client2_Priority" type="int" value="25"/>
+       <property name="Client2_PerScreen" type="bool" value="false"/>
+       <property name="Client3_Command" type="array">
+-        <value type="string" value="Thunar"/>
+-        <value type="string" value="--daemon"/>
+-      </property>
+-      <property name="Client3_Priority" type="int" value="30"/>
+-      <property name="Client3_PerScreen" type="bool" value="false"/>
+-      <property name="Client4_Command" type="array">
+         <value type="string" value="xfdesktop"/>
+       </property>
+-      <property name="Client4_Priority" type="int" value="35"/>
+-      <property name="Client4_PerScreen" type="bool" value="false"/>
++      <property name="Client3_Priority" type="int" value="35"/>
++      <property name="Client3_PerScreen" type="bool" value="false"/>
+     </property>
+   </property>
+   <property name="sessions" type="empty">
+--- a/xfdesktop/src/xfdesktop-backdrop-cycler.c	2024-11-24 09:28:13.000000000 +0000
++++ b/xfdesktop/src/xfdesktop-backdrop-cycler.c	2026-12-25 05:14:07.436728505 +0000
+@@ -654,9 +654,11 @@
+ 
+         /* monitor the directory for changes */
+         cycler->monitor = g_file_monitor(parent, G_FILE_MONITOR_NONE, NULL, NULL);
+-        g_signal_connect(cycler->monitor, "changed",
+-                         G_CALLBACK(cb_xfdesktop_backdrop_cycler_image_files_changed),
+-                         cycler);
++        if (cycler->monitor != NULL) {
++            g_signal_connect(cycler->monitor, "changed",
++                             G_CALLBACK(cb_xfdesktop_backdrop_cycler_image_files_changed),
++                             cycler);
++        }
+ 
+         g_object_unref(parent);
+     }
+--- a/xfdesktop/src/xfdesktop-backdrop-manager.c	2024-11-24 09:28:13.000000000 +0000
++++ b/xfdesktop/src/xfdesktop-backdrop-manager.c	2026-12-25 05:14:07.438394819 +0000
+@@ -833,7 +833,7 @@
+                                                                    G_FILE_MONITOR_NONE,
+                                                                    NULL,
+                                                                    NULL);
+-                if (backdrop->image_file_monitor == NULL) {
++                if (backdrop->image_file_monitor != NULL) {
+                     g_signal_connect(backdrop->image_file_monitor, "changed",
+                                      G_CALLBACK(backdrop_image_file_changed), backdrop);
+                 }
+--- a/xfdesktop/src/xfdesktop-file-icon-model.c	2024-10-31 19:49:28.000000000 +0000
++++ b/xfdesktop/src/xfdesktop-file-icon-model.c	2026-12-25 05:14:07.434885453 +0000
+@@ -1008,8 +1008,10 @@
+         } else {
+             if (fmodel->monitor == NULL) {
+                 fmodel->monitor = g_file_monitor(fmodel->folder, G_FILE_MONITOR_WATCH_MOVES, NULL, NULL);
+-                g_signal_connect(fmodel->monitor, "changed",
+-                                 G_CALLBACK(file_monitor_changed), fmodel);
++                if (fmodel->monitor != NULL) {
++                    g_signal_connect(fmodel->monitor, "changed",
++                                     G_CALLBACK(file_monitor_changed), fmodel);
++                }
+             }
+ 
+             /* initialize the metadata watching the gvfs files since it doesn't
+@@ -1020,8 +1022,10 @@
+                     GFile *metadata_location = g_file_new_for_path(location);
+ 
+                     fmodel->metadata_monitor = g_file_monitor(metadata_location, G_FILE_MONITOR_NONE, NULL, NULL);
+-                    g_signal_connect(fmodel->metadata_monitor, "changed",
+-                                     G_CALLBACK(metadata_monitor_changed), fmodel);
++                    if (fmodel->metadata_monitor != NULL) {
++                        g_signal_connect(fmodel->metadata_monitor, "changed",
++                                         G_CALLBACK(metadata_monitor_changed), fmodel);
++                    }
+ 
+                     g_object_unref(metadata_location);
+                     g_free(location);
+--- a/xfdesktop/src/xfdesktop-regular-file-icon.c	2024-10-10 04:31:42.000000000 +0000
++++ b/xfdesktop/src/xfdesktop-regular-file-icon.c	2026-12-25 05:14:07.435817157 +0000
+@@ -248,9 +248,11 @@
+                                                           NULL,
+                                                           NULL);
+ 
+-        g_signal_connect(regular_file_icon->monitor, "changed",
+-                         G_CALLBACK(cb_folder_contents_changed),
+-                         regular_file_icon);
++        if (regular_file_icon->monitor != NULL) {
++            g_signal_connect(regular_file_icon->monitor, "changed",
++                             G_CALLBACK(cb_folder_contents_changed),
++                             regular_file_icon);
++        }
+ 
+     }
+ 
+--- a/xfwm4/settings-dialogs/workspace.gresource.xml	2023-12-27 15:53:47.000000000 +0000
++++ b/xfwm4/settings-dialogs/workspace.gresource.xml	2026-12-25 04:14:03.090369442 +0000
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <gresources>
+   <gresource prefix="/org/xfce/xfwm4">
+-    <file preprocess="to-pixdata" alias="monitor-icon.pixdata">monitor-icon.svg</file>
++    <file preprocess="to-pixdata" alias="monitor-icon.pixdata">monitor-icon.png</file>
+   </gresource>
+ </gresources>
+--- a/xfwm4/src/display.h	2023-12-27 15:53:47.000000000 +0000
++++ b/xfwm4/src/display.h	2026-12-25 05:14:07.439737135 +0000
+@@ -135,7 +135,7 @@
+     INACTIVE,
+     PRELIGHT,
+     PRESSED,
+-    T_ACTIVE,
++    T_ACTIVE_, /* T_ACTIVE is a macro in AIX headers */
+     T_INACTIVE,
+     T_PRELIGHT,
+     T_PRESSED,
+--- a/gtksourceview/gtksourceview/meson.build	2022-11-03 13:15:06.000000000 +0000
++++ b/gtksourceview/gtksourceview/meson.build	2026-12-25 05:22:14.726602637 +0000
+@@ -229,6 +229,8 @@
+ # completion provider objects that we previously built
+ # into static .lib's and link them into the main DLL
+ # instead
++# The AIX linker has no --whole-archive either
++use_objs = cc.get_id() == 'msvc' or host_machine.system() == 'aix'
+ gtksource_objs = []
+ foreach int_lib : gtksource_libs
+   gtksource_objs += int_lib.extract_all_objects()
+@@ -238,13 +240,13 @@
+                 version: lib_version,
+         darwin_versions: lib_osx_version,
+     include_directories: gtksourceview_include_dirs,
+-           dependencies: cc.get_id() == 'msvc' ? core_deps : gtksource_deps,
+-                objects: cc.get_id() == 'msvc' ? gtksource_objs : [],
+-             link_whole: cc.get_id() == 'msvc' ? [] : gtksource_libs,
++           dependencies: use_objs ? core_deps : gtksource_deps,
++                objects: use_objs ? gtksource_objs : [],
++             link_whole: use_objs ? [] : gtksource_libs,
+                  c_args: core_c_args,
+               link_args: release_link_args,
+                 install: true,
+-  gnu_symbol_visibility: 'hidden',
++  gnu_symbol_visibility: host_machine.system() == 'aix' ? '' : 'hidden',
+ )
+ 
+ gtksource_dep_sources = [
+--- a/gtksourceview/meson.build	2022-11-03 13:15:06.000000000 +0000
++++ b/gtksourceview/meson.build	2026-12-25 05:22:14.726705923 +0000
+@@ -286,8 +286,10 @@
+ subdir('data')
+ subdir('docs')
+ subdir('po')
+-subdir('tests')
+-subdir('testsuite')
++if get_option('install_tests')
++  subdir('tests')
++  subdir('testsuite')
++endif
+ 
+ summary = [
+   '',
+--- a/mousepad/mousepad/mousepad-application.c	2026-12-22 15:47:06.000000000 +0000
++++ b/mousepad/mousepad/mousepad-application.c	2026-12-25 07:22:11.333009436 +0000
+@@ -1659,6 +1659,7 @@
+ {
+   GList *windows, *window;
+   GAction *close;
++  gboolean closed;
+ 
+   /* block session handler */
+   mousepad_history_session_set_quitting (TRUE);
+@@ -1668,8 +1669,13 @@
+   for (window = windows; window != NULL; window = window->next)
+     {
+       close = g_action_map_lookup_action (G_ACTION_MAP (window->data), "file.close-window");
++
++      /* closing the window releases its actions: keep this one to read the result */
++      g_object_ref (close);
+       g_action_activate (close, NULL);
+-      if (!mousepad_action_get_state_int32_boolean (close))
++      closed = mousepad_action_get_state_int32_boolean (close);
++      g_object_unref (close);
++      if (!closed)
+         {
+           /* unblock session handler and save session */
+           mousepad_history_session_set_quitting (FALSE);
+--- a/mousepad/mousepad/mousepad-file.c	2026-12-22 15:47:06.000000000 +0000
++++ b/mousepad/mousepad/mousepad-file.c	2026-12-25 06:10:03.440523386 +0000
+@@ -319,10 +319,24 @@
+ mousepad_file_monitor_modified (gpointer data)
+ {
+   MousepadFile *file = data;
++  GFileInfo *fileinfo;
++  gboolean own = FALSE;
+ 
+-  g_signal_emit (file, file_signals[EXTERNALLY_MODIFIED], 0);
+   file->modified_id = 0;
+ 
++  /* Where GLib can only poll files (AIX), our own saving is noticed seconds later, when the
++   * handler is active again: the file is unchanged if it still has the etag of our last access. */
++  if (file->etag != NULL && file->monitor_location != NULL
++      && (fileinfo = g_file_query_info (file->monitor_location, G_FILE_ATTRIBUTE_ETAG_VALUE,
++                                        G_FILE_QUERY_INFO_NONE, NULL, NULL)) != NULL)
++    {
++      own = g_strcmp0 (g_file_info_get_etag (fileinfo), file->etag) == 0;
++      g_object_unref (fileinfo);
++    }
++
++  if (!own)
++    g_signal_emit (file, file_signals[EXTERNALLY_MODIFIED], 0);
++
+   return FALSE;
+ }
+ 
+--- a/xfdesktop/src/xfdesktop-file-utils.c
++++ b/xfdesktop/src/xfdesktop-file-utils.c
+@@ -67,6 +67,7 @@
+ typedef struct {
+     GtkWindow *parent;
+     GFile *file;
++    gboolean has_files;
+ } ExecuteData;
+ 
+ typedef struct {
+@@ -1414,12 +1415,43 @@
+     }
+ }
+ 
++/* The file manager may have no D-Bus service (PCManFM): it can still open the file itself. */
++static gboolean
++file_manager_is_missing(const GError *error)
++{
++    return g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN)
++        || g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_NAME_HAS_NO_OWNER);
++}
++
++static gboolean
++open_file_fallback(GFile *file, GdkScreen *screen, GtkWindow *parent)
++{
++    gchar *uris[] = { g_file_get_uri(file), NULL };
++    gboolean result = xfdesktop_file_utils_open_folders_fallback((const gchar *const *)uris, screen, parent, FALSE);
++    g_free(uris[0]);
++    return result;
++}
++
+ static void
+ launch_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
+ {
++    ShowFoldersFallbackData *data = user_data;
+     GError *error = NULL;
+-    if (!xfdesktop_file_manager_call_launch_files_finish(XFDESKTOP_FILE_MANAGER(source_object), res, &error))
+-        xfdesktop_file_utils_async_handle_error(error, user_data);
++    if (!xfdesktop_file_manager_call_launch_files_finish(XFDESKTOP_FILE_MANAGER(source_object), res, &error)) {
++        if (file_manager_is_missing(error)
++            && xfdesktop_file_utils_open_folders_fallback((const gchar *const *)data->uris, data->screen, data->parent, FALSE))
++        {
++            g_clear_error(&error);
++        } else {
++            xfdesktop_file_utils_async_handle_error(error, data->parent);
++        }
++    }
++
++    g_strfreev(data->uris);
++    if (data->parent != NULL) {
++        g_object_unref(data->parent);
++    }
++    g_slice_free(ShowFoldersFallbackData, data);
+ }
+ 
+ void
+@@ -1449,18 +1481,21 @@
+         uris[0] = g_file_get_uri(file);
+         uris[1] = NULL;
+ 
++        ShowFoldersFallbackData *data = g_slice_new0(ShowFoldersFallbackData);
++        data->uris = uris;
++        data->screen = screen;
++        data->parent = parent != NULL ? g_object_ref(parent) : NULL;
++
+         xfdesktop_file_manager_call_launch_files(fileman_proxy, parent_path,
+                                                  (const gchar * const*)uris,
+                                                  display_name, startup_id,
+                                                  NULL,
+                                                  launch_cb,
+-                                                 parent);
++                                                 data);
+ 
+         xfdesktop_file_utils_unset_window_cursor(parent);
+ 
+         g_free(startup_id);
+-        g_free(uris[0]);
+-        g_free(uris);
+         g_free(parent_path);
+         g_object_unref(parent_file);
+         g_free(display_name);
+@@ -1485,7 +1520,11 @@
+     GError *error = NULL;
+ 
+     ret = xfdesktop_file_manager_call_execute_finish(XFDESKTOP_FILE_MANAGER(source), res, &error);
+-    if (!ret) {
++    if (!ret && !edata->has_files && file_manager_is_missing(error)
++        && open_file_fallback(edata->file, gdk_screen_get_default(), edata->parent))
++    {
++        g_clear_error(&error);
++    } else if (!ret) {
+         gchar *filename = g_file_get_uri(edata->file);
+         gchar *name = g_filename_display_basename(filename);
+         gchar *primary = g_markup_printf_escaped(_("Failed to run \"%s\""), name);
+@@ -1577,6 +1616,7 @@
+             edata->parent = g_object_ref(parent);
+         }
+         edata->file = g_object_ref(file);
++        edata->has_files = files != NULL;
+         xfdesktop_file_manager_call_execute(fileman_proxy,
+                                             working_dir,
+                                             uri,

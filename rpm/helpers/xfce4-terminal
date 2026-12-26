@@ -1,0 +1,7 @@
+#!/bin/sh
+# Copyright 2026 okajimamas. SPDX-License-Identifier: GPL-2.0-or-later
+# Terminal of the desktop: Xfce Terminal if it is installed, else xterm.
+[ -x /opt/xfce4-terminal/bin/xfce4-terminal ] && exec /opt/xfce4-terminal/bin/xfce4-terminal "$@"
+unset LDR_PRELOAD64
+case $1 in -x) shift; exec /usr/bin/X11/xterm -e "$@" ;; esac
+exec /usr/bin/X11/xterm

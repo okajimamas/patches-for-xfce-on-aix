@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copyright 2026 okajimamas. SPDX-License-Identifier: GPL-2.0-or-later
+# g++ for a package build: see gcc-staged.
+STAGED_CXX=1; export STAGED_CXX
+exec "${0%/*}/gcc-staged" "$@"

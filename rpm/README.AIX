@@ -1,0 +1,30 @@
+Xfce 4.20 for AIX - unofficial port
+
+This package is not made, endorsed or supported by the Xfce authors.
+
+Upstream:  https://www.xfce.org (4.20) and the libraries libXres, libXpresent,
+           xcb-util, startup-notification, libwnck 43.3, libdisplay-info, libyaml
+Changes:   written by Claude Code (AI): the patches in this directory. The complete modified source and the
+           build recipe are in the matching source package (.src.rpm).
+Added:     malloc0.c (makes malloc(0) return a pointer) and libgdbus-uid.so (login to D-Bus), both MIT;
+           daemon() from BSD, see COPYING.daemon
+Licenses:  /opt/xfce/share/licenses
+
+Needs:     gtk3-common-unofficial (GTK 3, cairo, pango, X11, icons), and glib2,
+           gdk-pixbuf and dbus from the AIX Toolbox
+           iceauth and xterm of AIX (X11.apps)
+           For Japanese text: noto-sans-cjk-jp-fonts-unofficial
+           Built on AIX 7.3 TL4 for POWER9 and later. Earlier AIX levels are not
+           tested. Does not run on POWER8.
+Works with: pcmanfm-unofficial (folders), mousepad-unofficial (texts),
+           xfce4-terminal-unofficial (terminal; without it xterm is used)
+           Web browser: the first package in /opt that opens web addresses, or the
+           program in the variable XFCE_BROWSER
+Not included: volume and battery, network manager, SVG icons, automatic refresh
+           when files change
+
+Start:     DISPLAY=:N /opt/xfce/bin/start-xfce     on an X server without another
+           window manager, for example Xvfb or Xvnc
+Settings:  ~/.config/xfce4 (not removed with the package)
+Terminal:  programs of Xfce that use D-Bus, such as xfconf-query, need this first
+           in a terminal: export LDR_PRELOAD64=/opt/xfce/lib/libgdbus-uid.so

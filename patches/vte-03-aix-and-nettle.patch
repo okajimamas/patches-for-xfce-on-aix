@@ -1,0 +1,286 @@
+Changes for AIX, and encryption of the scrollback with Nettle. Written by Claude Code (AI), directed by okajimamas, December 2026.
+License: LGPL-3.0-or-later, as VTE.
+
+--- a/vte/meson.build	2026-12-26 15:41:56.916038531 +0000
++++ b/vte/meson.build	2026-12-26 15:41:56.923285054 +0000
+@@ -188,6 +188,7 @@
+ config_h.set10('WITH_A11Y', get_option('a11y'))
+ config_h.set10('WITH_FRIBIDI', get_option('fribidi'))
+ config_h.set10('WITH_GNUTLS', get_option('gnutls'))
++config_h.set10('WITH_NETTLE', get_option('nettle') and not get_option('gnutls'))
+ config_h.set10('WITH_ICU', get_option('icu'))
+ 
+ ver = glib_min_req_version.split('.')
+@@ -233,6 +234,11 @@
+ 
+   libc_feature_defines = []
+ 
++elif system == 'aix'
++  # Any of the above hides most of the libc; GCC defines _ALL_SOURCE itself.
++
++  libc_feature_defines = []
++
+ elif system == 'darwin'
+   # See issue #2592
+   libc_feature_defines += [
+@@ -626,6 +632,12 @@
+   gnutls_dep = dependency('', required: false)
+ endif
+ 
++if get_option('nettle') and not get_option('gnutls')
++  nettle_dep = dependency('nettle', version: '>= 3.6')
++else
++  nettle_dep = dependency('', required: false)
++endif
++
+ if get_option('gtk3')
+   gtk3_dep = dependency('gtk+-3.0', version: '>=' + gtk3_req_version)
+ else
+--- a/vte/meson_options.txt	2026-12-26 15:41:56.916068368 +0000
++++ b/vte/meson_options.txt	2026-12-26 15:41:56.923306456 +0000
+@@ -72,6 +72,13 @@
+ )
+ 
+ option(
++  'nettle',
++  type: 'boolean',
++  value: false,
++  description: 'Encrypt the scrollback with Nettle when GNUTLS support is disabled',
++)
++
++option(
+   'gtk3',
+   type: 'boolean',
+   value: true,
+--- a/vte/src/meson.build	2026-12-26 15:41:56.918332506 +0000
++++ b/vte/src/meson.build	2026-12-26 15:41:56.925610161 +0000
+@@ -273,6 +273,7 @@
+   cairo_gobject_dep,
+   fribidi_dep,
+   gnutls_dep,
++  nettle_dep,
+   icu_dep,
+   pcre2_dep,
+   libm_dep,
+@@ -598,7 +599,7 @@
+ test_stream = executable(
+   'test-stream',
+   sources: test_stream_sources,
+-  dependencies: [gio_dep, gnutls_dep, liblz4_dep],
++  dependencies: [gio_dep, gnutls_dep, nettle_dep, liblz4_dep],
+   cpp_args: ['-DVTESTREAM_MAIN'],
+   include_directories: top_inc,
+   install: false,
+--- a/vte/src/missing.cc	2026-12-26 15:41:56.918392174 +0000
++++ b/vte/src/missing.cc	2026-12-26 15:41:56.925676760 +0000
+@@ -125,7 +125,7 @@
+ 
+ #endif /* HAVE_SYS_RESOURCE_H */
+ 
+-#if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__APPLE__)
++#if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__APPLE__) || defined(_AIX)
+         /* Use sysconf() function provided by the system if it is known to be
+          * async-signal safe.
+          */
+@@ -136,6 +136,11 @@
+         /* fallback */
+ #endif
+ 
++#ifdef _AIX
++        /* "unlimited" still means at most OPEN_MAX (65534) descriptors per process */
++        return 65534;
++#endif
++
+         /* couldn't determine, so potentially infinite */
+         return RLIM_INFINITY;
+ }
+--- a/vte/src/vte.cc	2026-12-26 15:41:56.919289494 +0000
++++ b/vte/src/vte.cc	2026-12-26 15:41:56.926708810 +0000
+@@ -33,6 +33,10 @@
+ #endif
+ #if __has_include(<sys/stream.h>)
+ #include <sys/stream.h>
++#ifdef _AIX /* it defines these as macros, which breaks std::min and std::max */
++#undef min
++#undef max
++#endif
+ #endif
+ 
+ #include <glib.h>
+@@ -4396,6 +4400,7 @@
+                                                         rem -= ret;
+                                                         len += ret;
+                                                 } else {
++#ifdef TIOCPKT_IOCTL /* not on AIX */
+                                                         if (pkt_header & TIOCPKT_IOCTL) {
+                                                                 /* We'd like to always be informed when the termios change,
+                                                                  * so we can e.g. detect when no-echo is en/disabled and
+@@ -4409,6 +4414,7 @@
+                                                                  */
+                                                                 pty_termios_changed();
+                                                         }
++#endif
+                                                         if (pkt_header & TIOCPKT_STOP) {
+                                                                 pty_scroll_lock_changed(true);
+                                                         }
+@@ -8258,7 +8264,7 @@
+         }
+ #endif
+ 
+-#if !WITH_GNUTLS
++#if !WITH_GNUTLS && !WITH_NETTLE
+         std::string str{"\e[1m\e[31m"};
+         str.append(_("WARNING"));
+         str.append(":\e[39m ");
+--- a/vte/src/vtestream-file.h	2026-12-26 15:41:56.919932116 +0000
++++ b/vte/src/vtestream-file.h	2026-12-26 15:41:56.927486207 +0000
+@@ -92,6 +92,14 @@
+ #undef WITH_GNUTLS
+ #endif
+ 
++/* Nettle is the library that GnuTLS uses for AES-GCM itself; it is enough for
++ * what is needed here, and much easier to build. */
++#if !defined WITH_GNUTLS && WITH_NETTLE
++# include <nettle/gcm.h>
++#else
++#undef WITH_NETTLE
++#endif
++
+ G_BEGIN_DECLS
+ 
+ #if WITH_GNUTLS
+@@ -101,6 +109,10 @@
+ # define VTE_CIPHER_KEY_SIZE     32
+ # define VTE_CIPHER_IV_SIZE      12
+ # define VTE_CIPHER_TAG_SIZE     16
++#elif defined WITH_NETTLE
++# define VTE_CIPHER_KEY_SIZE     AES256_KEY_SIZE
++# define VTE_CIPHER_IV_SIZE      GCM_IV_SIZE
++# define VTE_CIPHER_TAG_SIZE     GCM_DIGEST_SIZE
+ #else
+ # define VTE_CIPHER_TAG_SIZE     0
+ #endif
+@@ -666,7 +678,7 @@
+  * - T..64k (T..10): Area not written to the file, most of that leaving sparse FS blocks (dots for unit testing)
+  */
+ 
+-#if !defined VTESTREAM_MAIN && defined WITH_GNUTLS
++#if !defined VTESTREAM_MAIN && defined VTE_CIPHER_IV_SIZE
+         /* The IV (nonce) consists of the offset within the stream, and an overwrite counter so that
+          * we don't reuse the same IVs when a block at a certain logical offset is overwritten.
+          * The padding is there to make sure the structure is at least VTE_CIPHER_IV_SIZE bytes large.
+@@ -686,6 +698,9 @@
+ #if !defined VTESTREAM_MAIN && defined WITH_GNUTLS
+         gnutls_cipher_hd_t cipher_hd;
+         VteIv iv;
++#elif !defined VTESTREAM_MAIN && defined WITH_NETTLE
++        struct gcm_aes256_ctx cipher_ctx;
++        VteIv iv;
+ #endif
+         int compressBound;
+ } VteBoa;
+@@ -722,6 +737,12 @@
+         gnutls_cipher_set_iv (boa->cipher_hd, &boa->iv, VTE_CIPHER_IV_SIZE);
+         gnutls_cipher_encrypt (boa->cipher_hd, data, len);
+         gnutls_cipher_tag (boa->cipher_hd, data + len, VTE_CIPHER_TAG_SIZE);
++# elif defined WITH_NETTLE
++        boa->iv.offset = offset;
++        boa->iv.overwrite_counter = overwrite_counter;
++        gcm_aes256_set_iv (&boa->cipher_ctx, VTE_CIPHER_IV_SIZE, (const uint8_t *) &boa->iv);
++        gcm_aes256_encrypt (&boa->cipher_ctx, len, (uint8_t *) data, (const uint8_t *) data);
++        gcm_aes256_digest (&boa->cipher_ctx, VTE_CIPHER_TAG_SIZE, (uint8_t *) data + len);
+ # endif
+ #else
+         /* Fake encryption for unit testing: uppercase <-> lowercase, followed by verification tag which is
+@@ -753,6 +774,12 @@
+         gnutls_cipher_set_iv (boa->cipher_hd, &boa->iv, VTE_CIPHER_IV_SIZE);
+         gnutls_cipher_decrypt (boa->cipher_hd, data, len);
+         gnutls_cipher_tag (boa->cipher_hd, tag, VTE_CIPHER_TAG_SIZE);
++# elif defined WITH_NETTLE
++        boa->iv.offset = offset;
++        boa->iv.overwrite_counter = overwrite_counter;
++        gcm_aes256_set_iv (&boa->cipher_ctx, VTE_CIPHER_IV_SIZE, (const uint8_t *) &boa->iv);
++        gcm_aes256_decrypt (&boa->cipher_ctx, len, (uint8_t *) data, (const uint8_t *) data);
++        gcm_aes256_digest (&boa->cipher_ctx, VTE_CIPHER_TAG_SIZE, tag);
+ # endif
+ #else
+         /* Fake decryption for unit testing; see above. */
+@@ -843,6 +870,34 @@
+ 
+ /*----------------------------------------------------------------------------------------*/
+ 
++#if !defined VTESTREAM_MAIN && defined WITH_NETTLE
++/* Not optimised away, unlike a plain memset() */
++static void
++_vte_wipe (void *data, gsize len)
++{
++        volatile unsigned char *p = (volatile unsigned char *) data;
++        while (len--) *p++ = 0;
++}
++
++/* Strong random for the key. Never go on with a weak one. */
++static void
++_vte_random_key (unsigned char *key, gsize len)
++{
++        gsize done = 0;
++        int fd = open ("/dev/urandom", O_RDONLY | O_CLOEXEC);
++        while (fd != -1 && done < len) {
++                ssize_t r = read (fd, key + done, len - done);
++                if (r > 0)
++                        done += r;
++                else if (r == 0 || errno != EINTR)
++                        break;
++        }
++        if (done < len)
++                g_error ("Cannot read an encryption key from /dev/urandom");
++        close (fd);
++}
++#endif
++
+ static void
+ _vte_boa_init (VteBoa *boa)
+ {
+@@ -869,6 +924,18 @@
+ 
+         /* Empty IV. */
+         explicit_bzero(&boa->iv, sizeof(boa->iv));
++#elif !defined VTESTREAM_MAIN && defined WITH_NETTLE
++        unsigned char key[VTE_CIPHER_KEY_SIZE];
++
++        /* Assert that IV does indeed include all the data we want to use (offset and overwrite_counter). */
++        g_assert_cmpuint (offsetof(struct _VteIv, padding), <=, VTE_CIPHER_IV_SIZE);
++
++        _vte_random_key (key, sizeof (key));
++        gcm_aes256_set_key (&boa->cipher_ctx, key);
++        _vte_wipe (key, sizeof (key));
++
++        /* Empty IV. */
++        _vte_wipe (&boa->iv, sizeof (boa->iv));
+ #endif
+ 
+         boa->compressBound = _vte_boa_compressBound(VTE_BOA_BLOCKSIZE);
+@@ -884,6 +951,11 @@
+ 
+         gnutls_cipher_deinit (boa->cipher_hd);
+         gnutls_global_deinit ();
++#elif !defined VTESTREAM_MAIN && defined WITH_NETTLE
++        VteBoa *boa = (VteBoa *) object;
++
++        _vte_wipe (&boa->iv, sizeof (boa->iv));
++        _vte_wipe (&boa->cipher_ctx, sizeof (boa->cipher_ctx));
+ #endif
+ 
+         G_OBJECT_CLASS (_vte_boa_parent_class)->finalize(object);
+--- a/vte/src/widget.cc	2026-12-26 15:41:56.920088056 +0000
++++ b/vte/src/widget.cc	2026-12-26 15:41:56.927728142 +0000
+@@ -21,6 +21,10 @@
+ #include "widget.hh"
+ 
+ #include <sys/wait.h> // for W_EXITCODE
++#if defined(_AIX) && !defined(W_EXITCODE)
++/* AIX has the signal in bits 0-7 and again in bits 16-23, where WTERMSIG looks */
++#define W_EXITCODE(ret, sig) (((ret) << 8) | ((sig) << 16) | (sig))
++#endif
+ 
+ #include <exception>
+ #include <new>

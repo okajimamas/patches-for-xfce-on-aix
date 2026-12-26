@@ -1,0 +1,15 @@
+xfwm4: the time of the last user action was read as 0 on 64-bit big-endian systems.
+Written by Claude Code (AI), directed by okajimamas, December 2026. License: GPL-2.0-or-later, as the changed file.
+
+--- a/xfwm4/src/hints.c
++++ b/xfwm4/src/hints.c
+@@ -1023,7 +1023,8 @@
+         (nitems == 1) &&
+         (bytes_after == 0))
+     {
+-        *timestamp = *((guint32 *) (gpointer) data);
++        /* Xlib gives 32-bit properties as long: on a 64-bit big-endian system the first 4 bytes are 0 */
++        *timestamp = (guint32) *((unsigned long *) (gpointer) data);
+         XFree (data);
+         return TRUE;
+     }

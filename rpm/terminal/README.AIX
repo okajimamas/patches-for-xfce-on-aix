@@ -1,0 +1,28 @@
+Xfce Terminal 1.1.5 for AIX - unofficial port
+
+This package is not made, endorsed or supported by the Xfce or GNOME authors.
+
+Upstream:  https://docs.xfce.org/apps/xfce4-terminal/start (1.1.5), VTE 0.76.0,
+           libxfce4util, xfconf and libxfce4ui of Xfce 4.20, Nettle 3.10.2, LZ4 1.10.0
+Changes:   written by Claude Code (AI): the patches in this directory, except
+           vte-01 and vte-02, which are from VTE. The complete modified source and the build recipe are in the matching source package.
+Added:     malloc0.c (makes malloc(0) return a pointer; MIT license), libgdbus-uid.so (login to D-Bus),
+           daemon() from BSD, see COPYING.daemon
+Licenses:  /opt/xfce4-terminal/share/licenses
+
+Needs:     gtk3-common-unofficial (GTK 3, cairo, pango, X11, icons), and glib2,
+           dbus, pcre2, fribidi, libstdc++ and others from the AIX Toolbox
+           For Japanese text: noto-sans-cjk-jp-fonts-unofficial and the AIX locale
+           JA_JP.UTF-8 (fileset bos.loc.utf.JA_JP). Without a UTF-8 locale the shell
+           handles only ASCII text correctly.
+           Built on AIX 7.3 TL4 for POWER9 and later. Earlier AIX levels are not
+           tested. Does not run on POWER8.
+Works with: xfce-unofficial and pcmanfm-unofficial use it as their terminal
+
+Start:     /opt/xfce4-terminal/bin/xfce4-terminal      (-x COMMAND runs a command)
+Settings:  ~/.config/xfce4 (not removed with the package). Outside of Xfce every start
+           has its own message bus, which ends with the terminal. Do not change settings
+           in two such terminals at the same time.
+Known:     In programs that read a line without line editing, Backspace removes one
+           byte, not one character, of Japanese text.
+           F10 goes to the program in the terminal (smitty), not to the menu.

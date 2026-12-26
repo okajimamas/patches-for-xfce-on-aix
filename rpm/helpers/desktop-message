@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copyright 2026 okajimamas. SPDX-License-Identifier: GPL-2.0-or-later
+# Shows a message in a window. xterm is part of AIX, so this needs no other package.
+M=$1; export M; unset LDR_PRELOAD64
+exec xterm -T Xfce -geometry 80x6 -e /bin/sh -c 'echo; echo "$M"; echo; echo "Press Enter to close."; read x'
