@@ -20,7 +20,7 @@ Name:           xfce4-terminal-unofficial
 Version:        1.1.5
 Release:        1
 Summary:        Terminal window (unofficial AIX port of Xfce Terminal)
-License:        GPL-2.0-or-later AND GPL-2.0-only AND GPL-3.0-or-later AND LGPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.0-only AND BSD-2-Clause AND MIT AND BSD-3-Clause AND CC-BY-SA-4.0
+License:        GPL-2.0-or-later AND GPL-2.0-only AND GPL-3.0-or-later AND LGPL-3.0-or-later AND LGPL-2.1-or-later AND LGPL-2.0-or-later AND LGPL-2.0-only AND BSD-2-Clause AND MIT AND BSD-3-Clause AND CC-BY-SA-4.0
 URL:            https://www.xfce.org
 Group:          User Interface/X
 Vendor:         %{vendor}

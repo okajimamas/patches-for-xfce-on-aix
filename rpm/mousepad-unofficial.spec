@@ -20,7 +20,7 @@ Name:           mousepad-unofficial
 Version:        0.7.1
 Release:        1
 Summary:        Text editor (unofficial AIX port of Mousepad)
-License:        GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND CC-BY-SA-4.0 AND BSD-3-Clause
+License:        GPL-2.0-or-later AND LGPL-2.1-or-later AND LGPL-2.0-or-later AND MIT AND CC-BY-SA-4.0 AND BSD-3-Clause
 URL:            https://www.xfce.org
 Group:          Applications/Editors
 Vendor:         %{vendor}

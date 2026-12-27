@@ -104,23 +104,25 @@ all of them are named.
 
 | Part | Author | License |
 |---|---|---|
-| exo, garcon | see their `AUTHORS` | LGPL-2.0-or-later |
-| libxfce4util, libxfce4ui, xfdesktop | see their `AUTHORS` | LGPL-2.0-or-later, GPL-2.0-or-later |
-| libxfce4windowing | Brian Tarricone, Gaël Bonithon | LGPL-2.1-or-later |
-| xfce4-panel | see its `AUTHORS` | LGPL-2.0-or-later, LGPL-2.1-or-later, GPL-2.0-or-later |
-| xfce4-settings | see its `AUTHORS` | GPL-2.0-or-later, GPL-2.0-only, LGPL-2.0-or-later, MIT |
-| xfce4-session | see its `AUTHORS` | GPL-2.0-or-later, GPL-2.0-only |
+| garcon | see its `AUTHORS` | LGPL-2.0-or-later |
+| exo | see its `AUTHORS` | LGPL-2.0-or-later; the program `exo-open` GPL-2.0-or-later; `abicheck.sh` GPL-2.0-only |
+| libxfce4util, libxfce4ui | see their `AUTHORS` | LGPL-2.0-or-later, GPL-2.0-or-later; `abicheck.sh.in` GPL-2.0-only |
+| xfdesktop | see its `AUTHORS`; pictures: see `OVERLAY.md` | GPL-2.0-or-later; background pictures CC-BY-SA-4.0 |
+| libxfce4windowing | Brian Tarricone, Gaël Bonithon | LGPL-2.1-or-later; Wayland protocol files HPND-sell-variant, MIT |
+| xfce4-panel | see its `AUTHORS` | GPL-2.0-or-later, LGPL-2.1-or-later |
+| xfce4-settings | see its `AUTHORS` | GPL-2.0-or-later, GPL-2.0-only, LGPL-2.0-or-later, MIT; a Wayland protocol file HPND-sell-variant |
+| xfce4-session | see its `AUTHORS`; part of `xfsm-legacy.c`: Matthias Ettrich | GPL-2.0-or-later, GPL-2.0-only; that part MIT |
 | xfconf | Brian Tarricone, Stephan Arts | LGPL-2.0-only, GPL-2.0-only, GPL-2.0-or-later |
-| xfwm4 | Olivier Fourdan and others | GPL-2.0-or-later; two settings files LGPL-2.0-only and LGPL-2.0-or-later |
+| xfwm4 | Olivier Fourdan and others | GPL-2.0-or-later |
 | xfce4-appfinder, Mousepad | see their `AUTHORS` | GPL-2.0-or-later |
 | xfce4-terminal | see its `AUTHORS` | GPL-2.0-or-later; `terminal-regex.h` GPL-3.0-or-later |
-| VTE | Christian Persch, Egmont Koblinger and others | LGPL-3.0-or-later; a few files MIT, LGPL-2.1-or-later or GPL-3.0-or-later |
-| GtkSourceView | Christian Hergert and others | LGPL-2.1-or-later |
+| VTE | Christian Persch, Egmont Koblinger and others; parts from xterm: Ross Combs, Thomas E. Dickey | LGPL-3.0-or-later; a few files MIT, LGPL-2.1-or-later or GPL-3.0-or-later; the parts from xterm under its own MIT-style license (`COPYING.XTERM`); a test file CC-BY-4.0 |
+| GtkSourceView | Christian Hergert and others | LGPL-2.1-or-later; a few language files LGPL-2.0-or-later; `rust.lang` is based on a file under Apache-2.0 or MIT |
 | libwnck | Havoc Pennington, Vincent Untz and others | LGPL-2.0-or-later |
 | startup-notification | Havoc Pennington, Julien Danjou | MIT; `sn-util.c` LGPL-2.0-or-later |
 | libdisplay-info | the libdisplay-info contributors | MIT |
 | LZ4 1.10.0 (`lz4.c`, `lz4.h`) | Yann Collet | BSD-2-Clause |
-| Nettle 3.10.2 | Niels Möller and others | LGPL-3.0-or-later or GPL-2.0-or-later |
+| Nettle 3.10.2 | Niels Möller and others | LGPL-3.0-or-later or GPL-2.0-or-later; `getopt*` LGPL-2.1-or-later |
 | libyaml | Kirill Simonov, Ingy döt Net | MIT |
 | xcb-util | Bart Massey, Ian Osgood, Jamey Sharp, Josh Triplett, Julien Danjou | MIT |
 | libXres | Mark Vojkovich, XFree86 | MIT |
@@ -137,7 +139,8 @@ all of them are named.
 | `compat/compat.c` (`daemon()`) | follows `daemon.c` of 4.4BSD and OpenBSD: Copyright 1990, 1993 The Regents of the University of California | BSD-3-Clause, see `compat/COPYING.daemon` |
 | `compat/gdbus-uid.c`, `rpm/malloc0.c` | this project: Copyright 2026 okajimamas, written with Claude Code | MIT |
 | `overlay/`, `src-add/` | pictures of Xfce, converted to PNG: the artists in `OVERLAY.md` | as listed in `OVERLAY.md` |
-| `etc/` | this project: okajimamas, written with Claude Code; default settings in the format of Xfce | GPL-2.0-or-later |
+| `etc/` | this project: okajimamas, written with Claude Code; `xsettings.xml` is based on the default file of xfce4-settings | GPL-2.0-or-later |
+| `rpm/desktop-browser.desktop` | based on the helper files of xfce4-settings, changed with Claude Code | GPL-2.0-or-later |
 | `share/pnp.ids` | [hwdata](https://github.com/vcrhonek/hwdata) | GPL-2.0-or-later or XFree86 1.0 |
 | the rest of `rpm/`, `prepare-source.sh` | this project: Copyright 2026 okajimamas, written with Claude Code | GPL-2.0-or-later |
 
